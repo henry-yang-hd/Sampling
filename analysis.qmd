@@ -2,4 +2,60 @@
 title: "Sampling"
 author: "Henry Yang"
 format: html
+execute:
+  echo: false
 ---
+
+
+```{r}
+#| message: false
+library(tidyverse)
+library(primer.data)
+```
+
+
+```{r}
+shaming
+```
+
+```{r}
+#| cache: true
+set.seed(10)
+
+samples <- map_dfr(1:1000, function(i) {
+  draw <- slice_sample(shaming, n = 50)
+  sample_mean <- mean(draw$age, na.rm = TRUE)
+  sample_se <- sd(draw$age, na.rm = TRUE) / sqrt(50)
+
+  tibble(
+    sample_mean = sample_mean,
+    sample_se = sample_se,
+    lower = sample_mean - 1.96 * sample_se,
+    upper = sample_mean + 1.96 * sample_se
+  )
+})
+```
+
+```{r}
+truth <- mean(shaming$age, na.rm = TRUE)
+coverage <- mean(samples$lower < truth & samples$upper > truth)
+coverage
+```
+
+```{r}
+samples_100 <- slice_head(samples, n = 100) %>%
+  mutate(draw = row_number())
+
+ggplot(samples_100, aes(y = draw)) +
+  geom_point(aes(x = sample_mean)) +
+  geom_errorbarh(aes(xmin = lower, xmax = upper), height = 0.2) +
+  geom_vline(aes(xintercept = truth), color = "red", linetype = "dashed") +
+  labs(
+    title = "95% confidence intervals for 100 sample means",
+    subtitle = "Most intervals contain the true mean, but a few miss it.",
+    caption = "Data from primer.data",
+    x = "Age (years)",
+    y = "Sample draw"
+  ) +
+  theme_minimal()
+```
