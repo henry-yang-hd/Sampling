@@ -59,3 +59,43 @@ ggplot(samples_100, aes(y = draw)) +
   ) +
   theme_minimal()
 ```
+
+```{r}
+#| cache: true
+set.seed(10)
+
+weights <- if_else(shaming$age > 40, 3, 1)
+
+biased_samples <- map_dfr(1:1000, function(i) {
+  draw <- sample_n(shaming, size = 50, weight = weights)
+  sample_mean <- mean(draw$age, na.rm = TRUE)
+  sample_se <- sd(draw$age, na.rm = TRUE) / sqrt(50)
+
+  tibble(
+    sample_mean = sample_mean,
+    sample_se = sample_se,
+    lower = sample_mean - 1.96 * sample_se,
+    upper = sample_mean + 1.96 * sample_se
+  )
+})
+```
+
+```{r}
+truth <- mean(shaming$age, na.rm = TRUE)
+biased_coverage <- mean(biased_samples$lower < truth & biased_samples$upper > truth)
+biased_coverage
+
+avg_biased_mean <- mean(biased_samples$sample_mean, na.rm = TRUE)
+
+ggplot(biased_samples, aes(x = sample_mean)) +
+  geom_density(fill = "lightgray", color = NA, alpha = 0.7) +
+  geom_vline(aes(xintercept = truth), color = "red", linetype = "dashed") +
+  geom_vline(aes(xintercept = avg_biased_mean), color = "black") +
+  labs(
+    title = "Distribution of biased sample means",
+    subtitle = "The sampling distribution clusters away from the true mean.",
+    x = "Sample mean age (years)",
+    y = "Density"
+  ) +
+  theme_minimal()
+```
